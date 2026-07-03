@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crear Rutina - Rutinas API</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>🏋️ Rutinas API</h1>
+        <div class="user-info">
+            <span>👤 <span id="user-name">Usuario</span></span>
+            <nav>
+                <a href="dashboard.html">Inicio</a>
+                <a href="exercises.html">Ejercicios</a>
+                <a href="routines.html">Rutinas</a>
+                <a href="create-routine.html">+ Rutina</a>
+            </nav>
+            <button onclick="logout()">Cerrar Sesión</button>
+        </div>
+    </div>
+    <div class="container">
+        <h2>➕ Crear Nueva Rutina</h2>
+        <div class="card" style="max-width:600px;">
+            <form id="routine-form">
+                <div class="form-group">
+                    <label>Nombre de la rutina</label>
+                    <input type="text" id="name" required>
+                </div>
+                <div class="form-group">
+                    <label>Descripción</label>
+                    <textarea id="description"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>Objetivo</label>
+                    <select id="goal_id" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Dificultad</label>
+                    <select id="difficulty" required>
+                        <option value="principiante">Principiante</option>
+                        <option value="intermedio" selected>Intermedio</option>
+                        <option value="avanzado">Avanzado</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Duración (semanas)</label>
+                    <input type="number" id="duration_weeks" value="4" min="1" max="52">
+                </div>
+                <button type="submit" class="btn btn-success">Crear Rutina</button>
+                <div id="msg"></div>
+            </form>
+        </div>
+    </div>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        requireAuth();
+
+        async function loadGoals() {
+            const goals = await apiRequest('/goals');
+            const sel = document.getElementById('goal_id');
+            goals.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = g.id; opt.textContent = g.name;
+                sel.appendChild(opt);
+            });
+        }
+
+        document.getElementById('routine-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.disabled = true; btn.textContent = 'Creando...';
+            try {
+                const data = await apiRequest('/routines', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        name: document.getElementById('name').value,
+                        description: document.getElementById('description').value,
+                        goal_id: parseInt(document.getElementById('goal_id').value),
+                        difficulty: document.getElementById('difficulty').value,
+                        duration_weeks: parseInt(document.getElementById('duration_weeks').value),
+                    }),
+                });
+                document.getElementById('msg').className = 'success-msg';
+                document.getElementById('msg').innerHTML = `Rutina creada. <a href="routine.html?id=${data.id}" style="color:#0f3460;">Ver rutina</a>`;
+                document.getElementById('routine-form').reset();
+            } catch (err) {
+                document.getElementById('msg').className = 'error-msg';
+                document.getElementById('msg').textContent = err.message;
+            } finally {
+                btn.disabled = false; btn.textContent = 'Crear Rutina';
+            }
+        });
+
+        loadGoals();
+    </script>
+</body>
+</html>

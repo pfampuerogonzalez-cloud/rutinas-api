@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión - Rutinas API</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page">
+    <div class="auth-card">
+        <h2>Iniciar Sesión</h2>
+        <form id="login-form">
+            <div class="form-group">
+                <label>Usuario</label>
+                <input type="text" id="username" required autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label>Contraseña</label>
+                <input type="password" id="password" required autocomplete="current-password">
+            </div>
+            <button type="submit" class="btn btn-primary">Ingresar</button>
+            <div id="error" class="error-msg"></div>
+        </form>
+        <a href="register.html" class="link">¿No tienes cuenta? Regístrate</a>
+    </div>
+    <script src="js/api.js"></script>
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.disabled = true; btn.textContent = 'Ingresando...';
+            try {
+                const data = await apiLogin(
+                    document.getElementById('username').value,
+                    document.getElementById('password').value
+                );
+                localStorage.setItem('token', data.access_token);
+                localStorage.setItem('username', document.getElementById('username').value);
+                window.location.href = 'dashboard.html';
+            } catch (err) {
+                document.getElementById('error').textContent = err.message;
+            } finally {
+                btn.disabled = false; btn.textContent = 'Ingresar';
+            }
+        });
+    </script>
+</body>
+</html>

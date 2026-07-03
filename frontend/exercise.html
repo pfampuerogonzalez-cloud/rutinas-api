@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle Ejercicio - Rutinas API</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>🏋️ Rutinas API</h1>
+        <div class="user-info">
+            <span>👤 <span id="user-name">Usuario</span></span>
+            <nav>
+                <a href="dashboard.html">Inicio</a>
+                <a href="exercises.html">Ejercicios</a>
+                <a href="routines.html">Rutinas</a>
+                <a href="create-routine.html">+ Rutina</a>
+            </nav>
+            <button onclick="logout()">Cerrar Sesión</button>
+        </div>
+    </div>
+    <div class="container">
+        <a href="exercises.html" style="color:#0f3460;text-decoration:none;">← Volver a ejercicios</a>
+        <div id="detail" class="loading">Cargando ejercicio...</div>
+    </div>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        requireAuth();
+
+        async function loadExercise() {
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get('id');
+            if (!id) { document.getElementById('detail').innerHTML = '<p class="error-msg">ID no especificado</p>'; return; }
+
+            try {
+                const ex = await apiRequest(`/exercises/${id}`);
+                const groups = await apiRequest('/muscle-groups');
+                const groupName = groups.find(g => g.id === ex.muscle_group_id)?.name || '—';
+
+                const diffClass = `badge-${ex.difficulty || 'intermedio'}`;
+
+                document.getElementById('detail').className = '';
+                document.getElementById('detail').innerHTML = `
+                    <div class="card">
+                        <h2>${ex.name}</h2>
+                        <p style="color:#6b7280;margin:.5rem 0;">${ex.description || ''}</p>
+                        <div style="display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0;">
+                            <span class="badge ${diffClass}">${ex.difficulty || 'intermedio'}</span>
+                            <span style="font-size:.85rem;color:#374151;">💪 ${groupName}</span>
+                            <span style="font-size:.85rem;color:#374151;">🛠 ${ex.equipment || 'ninguno'}</span>
+                        </div>
+                        ${ex.instructions ? `
+                            <h3 style="margin-top:1rem;">Instrucciones</h3>
+                            <p style="white-space:pre-line;color:#374151;">${ex.instructions}</p>
+                        ` : ''}
+                    </div>
+                `;
+            } catch (err) {
+                document.getElementById('detail').className = 'error-msg';
+                document.getElementById('detail').textContent = err.message;
+            }
+        }
+        loadExercise();
+    </script>
+</body>
+</html>

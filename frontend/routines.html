@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rutinas - Rutinas API</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>🏋️ Rutinas API</h1>
+        <div class="user-info">
+            <span>👤 <span id="user-name">Usuario</span></span>
+            <nav>
+                <a href="dashboard.html">Inicio</a>
+                <a href="exercises.html">Ejercicios</a>
+                <a href="routines.html">Rutinas</a>
+                <a href="create-routine.html">+ Rutina</a>
+            </nav>
+            <button onclick="logout()">Cerrar Sesión</button>
+        </div>
+    </div>
+    <div class="container">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+            <h2>📋 Rutinas</h2>
+            <a href="create-routine.html" class="btn btn-success">+ Nueva Rutina</a>
+        </div>
+
+        <div class="filters">
+            <div class="form-group">
+                <label>Filtrar por objetivo</label>
+                <select id="filter-goal">
+                    <option value="">Todos los objetivos</option>
+                </select>
+            </div>
+        </div>
+
+        <div id="routine-list" class="loading">Cargando rutinas...</div>
+    </div>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        requireAuth();
+
+        async function loadGoals() {
+            const goals = await apiRequest('/goals');
+            const sel = document.getElementById('filter-goal');
+            goals.forEach(g => {
+                const opt = document.createElement('option');
+                opt.value = g.id; opt.textContent = g.name;
+                sel.appendChild(opt);
+            });
+        }
+
+        async function loadRoutines(goalId) {
+            const el = document.getElementById('routine-list');
+            el.className = 'loading';
+            el.textContent = 'Cargando rutinas...';
+            try {
+                const endpoint = goalId ? `/routines?goal_id=${goalId}` : '/routines';
+                const [routines, goals] = await Promise.all([
+                    apiRequest(endpoint),
+                    apiRequest('/goals'),
+                ]);
+                const goalMap = {};
+                goals.forEach(g => goalMap[g.id] = g.name);
+
+                if (!routines.length) {
+                    el.className = '';
+                    el.innerHTML = '<p style="color:#6b7280;">No hay rutinas para este objetivo.</p>';
+                    return;
+                }
+
+                el.className = '';
+                el.innerHTML = `<div class="card-grid" id="cards"></div>`;
+                const cards = document.getElementById('cards');
+                routines.forEach(r => {
+                    const diffClass = `badge-${r.difficulty || 'intermedio'}`;
+                    cards.innerHTML += `
+                        <div class="card">
+                            <h3>${r.name}</h3>
+                            <p style="color:#6b7280;font-size:.85rem;margin:.5rem 0;">${r.description || ''}</p>
+                            <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.8rem;">
+                                <span class="badge ${diffClass}">${r.difficulty || 'intermedio'}</span>
+                                <span style="font-size:.8rem;color:#374151;">🎯 ${goalMap[r.goal_id] || '—'}</span>
+                                <span style="font-size:.8rem;color:#374151;">📅 ${r.duration_weeks || '—'} semanas</span>
+                            </div>
+                            <a href="routine.html?id=${r.id}" class="btn btn-outline" style="font-size:.8rem;">Ver Rutina</a>
+                        </div>
+                    `;
+                });
+            } catch (err) {
+                el.className = 'error-msg';
+                el.textContent = err.message;
+            }
+        }
+
+        document.getElementById('filter-goal').addEventListener('change', () => {
+            loadRoutines(document.getElementById('filter-goal').value);
+        });
+
+        loadGoals().then(() => loadRoutines());
+    </script>
+</body>
+</html>

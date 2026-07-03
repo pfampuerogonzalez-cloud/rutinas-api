@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle Rutina - Rutinas API</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="navbar">
+        <h1>🏋️ Rutinas API</h1>
+        <div class="user-info">
+            <span>👤 <span id="user-name">Usuario</span></span>
+            <nav>
+                <a href="dashboard.html">Inicio</a>
+                <a href="exercises.html">Ejercicios</a>
+                <a href="routines.html">Rutinas</a>
+                <a href="create-routine.html">+ Rutina</a>
+            </nav>
+            <button onclick="logout()">Cerrar Sesión</button>
+        </div>
+    </div>
+    <div class="container">
+        <a href="routines.html" style="color:#0f3460;text-decoration:none;">← Volver a rutinas</a>
+        <div id="detail" class="loading">Cargando rutina...</div>
+    </div>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        requireAuth();
+
+        async function loadRoutine() {
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get('id');
+            if (!id) { document.getElementById('detail').innerHTML = '<p class="error-msg">ID no especificado</p>'; return; }
+
+            try {
+                const [routine, goals] = await Promise.all([
+                    apiRequest(`/routines/${id}`),
+                    apiRequest('/goals'),
+                ]);
+                const goalName = goals.find(g => g.id === routine.goal_id)?.name || '—';
+                const diffClass = `badge-${routine.difficulty || 'intermedio'}`;
+
+                const days = {};
+                routine.exercises.forEach(ex => {
+                    if (!days[ex.day]) days[ex.day] = [];
+                    days[ex.day].push(ex);
+                });
+
+                let exercisesHtml = '';
+                Object.keys(days).sort().forEach(day => {
+                    exercisesHtml += `<h3 style="margin:1.5rem 0 .8rem;">Día ${day}</h3><ul class="exercise-list">`;
+                    days[day].forEach(ex => {
+                        const exInfo = ex.exercise || {};
+                        exercisesHtml += `
+                            <li>
+                                <div class="info">
+                                    <strong>${exInfo.name || 'Ejercicio'}</strong>
+                                    <span>${exInfo.description || ''}</span>
+                                </div>
+                                <div class="meta">
+                                    <div>${ex.sets} × ${ex.reps}</div>
+                                    <div style="font-size:.8rem;color:#6b7280;">${ex.rest_seconds}s descanso</div>
+                                </div>
+                            </li>
+                        `;
+                    });
+                    exercisesHtml += '</ul>';
+                });
+
+                if (!routine.exercises.length) {
+                    exercisesHtml = '<p style="color:#6b7280;margin-top:1rem;">Esta rutina aún no tiene ejercicios.</p>';
+                }
+
+                document.getElementById('detail').className = '';
+                document.getElementById('detail').innerHTML = `
+                    <div class="card">
+                        <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;">
+                            <div>
+                                <h2>${routine.name}</h2>
+                                <p style="color:#6b7280;margin:.5rem 0;">${routine.description || ''}</p>
+                            </div>
+                            <a href="add-exercise.html?routine_id=${routine.id}" class="btn btn-primary" style="font-size:.8rem;">+ Agregar Ejercicio</a>
+                        </div>
+                        <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0;">
+                            <span class="badge ${diffClass}">${routine.difficulty || 'intermedio'}</span>
+                            <span style="font-size:.85rem;color:#374151;">🎯 ${goalName}</span>
+                            <span style="font-size:.85rem;color:#374151;">📅 ${routine.duration_weeks || '—'} semanas</span>
+                        </div>
+                    </div>
+                    ${exercisesHtml}
+                `;
+            } catch (err) {
+                document.getElementById('detail').className = 'error-msg';
+                document.getElementById('detail').textContent = err.message;
+            }
+        }
+        loadRoutine();
+    </script>
+</body>
+</html>

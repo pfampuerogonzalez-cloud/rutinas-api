@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro - Rutinas API</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page">
+    <div class="auth-card">
+        <h2>Crear Cuenta</h2>
+        <form id="register-form">
+            <div class="form-group">
+                <label>Usuario</label>
+                <input type="text" id="username" required autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label>Contraseña</label>
+                <input type="password" id="password" required autocomplete="new-password">
+            </div>
+            <button type="submit" class="btn btn-success">Registrarse</button>
+            <div id="msg"></div>
+        </form>
+        <a href="login.html" class="link">¿Ya tienes cuenta? Inicia sesión</a>
+    </div>
+    <script src="js/api.js"></script>
+    <script>
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            btn.disabled = true; btn.textContent = 'Registrando...';
+            try {
+                await apiRegister(
+                    document.getElementById('username').value,
+                    document.getElementById('password').value
+                );
+                document.getElementById('msg').className = 'success-msg';
+                document.getElementById('msg').textContent = 'Cuenta creada correctamente. Redirigiendo al login...';
+                setTimeout(() => window.location.href = 'login.html', 1500);
+            } catch (err) {
+                document.getElementById('msg').className = 'error-msg';
+                document.getElementById('msg').textContent = err.message;
+            } finally {
+                btn.disabled = false; btn.textContent = 'Registrarse';
+            }
+        });
+    </script>
+</body>
+</html>
